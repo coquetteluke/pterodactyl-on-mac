@@ -36,8 +36,8 @@ game servers, so players are not disconnected. The same command also handles
 `--turn-isolation-on`, `--turn-isolation-off`, `--uninstall` and `--purge`.
 
 A server that ran through the update keeps the sandbox it was started with.
-When a release tightens the sandbox, as this one does, restart each server from
-the Panel at a quiet moment to put it under the new one.
+When a release tightens the sandbox, restart each server from the Panel at a
+quiet moment to put it under the new one.
 
 ## Isolation is on by default
 
