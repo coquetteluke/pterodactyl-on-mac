@@ -32,9 +32,10 @@ LABEL="${WINGS_LABEL:-com.github.pterodactyl-on-mac}"
 # version upstream supports rather than letting people find out which release
 # breaks it the hard way.
 PHP_FORMULA="php@8.3"
-# The first 8.3 release fixing the PHP2Shell remote code execution bugs,
-# CVE-2026-109618 and CVE-2026-109619, which are exploited in the wild.
-PHP_MIN_VERSION="8.3.36"
+# The first 8.3 release fixing both the PHP2Shell bugs (CVE-2026-109618 and
+# CVE-2026-109619) and the follow-up session and PHP-FPM remote code execution
+# bugs (CVE-2026-115560, CVE-2026-126714, CVE-2026-129289, CVE-2026-129496).
+PHP_MIN_VERSION="8.3.37"
 
 info()  { printf '\033[1;34m==>\033[0m %s\n' "$1"; }
 warn()  { printf '\033[1;33m warning:\033[0m %s\n' "$1" >&2; }
@@ -434,10 +435,10 @@ rand_string() {
   printf '%s' "${s:0:n}"
 }
 
-# secure_php brings the Panel's PHP up to the release that fixes the PHP2Shell
-# remote code execution bugs, and turns off session upload progress. PHP's
-# advisory for CVE-2026-109619 (GHSA-6wmf-4rv5-p3rp) gives that setting as the
-# mitigation for the session path, and recommends leaving it off even on a
+# secure_php brings the Panel's PHP up to PHP_MIN_VERSION (fixing PHP2Shell and
+# the follow-up session and PHP-FPM remote code execution bugs) and turns off
+# session upload progress. PHP's advisory for CVE-2026-109619
+# (GHSA-6wmf-4rv5-p3rp) recommends leaving session upload progress off even on a
 # patched PHP, since the feature is rarely used and little tested. The Panel
 # does not use upload progress, so nothing is lost.
 #
@@ -448,10 +449,13 @@ secure_php() {  # brew prefix
   local bp=$1 php ini_dir
   php="${bp}/opt/${PHP_FORMULA}/bin/php"
 
-  # `brew install` leaves an already installed, outdated formula alone, so an
-  # existing Mac would otherwise keep its vulnerable PHP.
-  if [ -n "$(brew outdated --quiet "$PHP_FORMULA" 2>/dev/null || true)" ]; then
-    info "Upgrading ${PHP_FORMULA} to fix CVE-2026-109618 and CVE-2026-109619"
+  # `brew install` leaves an already installed, outdated formula alone, and
+  # `brew outdated` checks only the local formula index without refreshing it.
+  # Upgrade whenever PHP is below PHP_MIN_VERSION or Homebrew already knows an
+  # update is available, so an existing Mac does not stay on a vulnerable PHP.
+  if ! "$php" -r "exit(version_compare(PHP_VERSION, '${PHP_MIN_VERSION}', '>=') ? 0 : 1);" \
+     || [ -n "$(brew outdated --quiet "$PHP_FORMULA" 2>/dev/null || true)" ]; then
+    info "Upgrading ${PHP_FORMULA} to ${PHP_MIN_VERSION} or newer for security fixes"
     if brew_builds_from_source; then
       warn "Homebrew has no prebuilt packages for this Mac, so PHP is built from source, which can take hours"
       brew upgrade "$PHP_FORMULA" || warn "brew upgrade ${PHP_FORMULA} failed"
@@ -486,9 +490,9 @@ update_panel_php() {
   [ -x "${bp}/opt/${PHP_FORMULA}/bin/php" ] || return 0
 
   if secure_php "$bp"; then
-    info "Panel PHP is $("${bp}/opt/${PHP_FORMULA}/bin/php" -r 'echo PHP_VERSION;'), patched against CVE-2026-109618 and CVE-2026-109619"
+    info "Panel PHP is $("${bp}/opt/${PHP_FORMULA}/bin/php" -r 'echo PHP_VERSION;'), meets minimum ${PHP_MIN_VERSION}"
   else
-    warn "Panel PHP is still $("${bp}/opt/${PHP_FORMULA}/bin/php" -r 'echo PHP_VERSION;'), which is vulnerable to CVE-2026-109618 and CVE-2026-109619. Session upload progress has been turned off as a stopgap; run 'brew update && brew upgrade ${PHP_FORMULA}' as soon as ${PHP_MIN_VERSION} is available"
+    warn "Panel PHP is still $("${bp}/opt/${PHP_FORMULA}/bin/php" -r 'echo PHP_VERSION;'), below ${PHP_MIN_VERSION} (fixes CVE-2026-109618, CVE-2026-109619, CVE-2026-115560 and PHP-FPM/session bugs). Session upload progress has been turned off as a stopgap; run 'brew update && brew upgrade ${PHP_FORMULA}' as soon as ${PHP_MIN_VERSION} is available"
   fi
 }
 
@@ -516,7 +520,7 @@ install_panel() {
 
   php="${bp}/opt/${PHP_FORMULA}/bin/php"
   [ -x "$php" ] || die "expected PHP at ${php} after installing ${PHP_FORMULA}"
-  secure_php "$bp" || die "PHP $("$php" -r 'echo PHP_VERSION;') is vulnerable to CVE-2026-109618 and CVE-2026-109619; ${PHP_MIN_VERSION} or newer is required. Run: brew update && brew upgrade ${PHP_FORMULA}"
+  secure_php "$bp" || die "PHP $("$php" -r 'echo PHP_VERSION;') is below ${PHP_MIN_VERSION} (required for CVE-2026-109618, CVE-2026-109619, CVE-2026-115560 and PHP-FPM/session security fixes). Run: brew update && brew upgrade ${PHP_FORMULA}"
   composer_bin=$(command -v composer) || die "composer not found after install"
   info "Using $("$php" -r 'echo PHP_VERSION;')"
 

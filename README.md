@@ -188,11 +188,12 @@ Three things it deliberately does differently from the Linux install guide:
 
 - **PHP is pinned to 8.3.** Panel 1.15 is tested and shipped upstream on PHP
   8.2 and 8.3 only, and Homebrew's unversioned `php` is newer than either. It has
-  to be **8.3.36 or newer**, which fixes the PHP2Shell remote code execution
-  bugs (CVE-2026-109618 and CVE-2026-109619). The installer upgrades an older
-  PHP and turns off session upload progress, which the Panel does not use, as
-  extra cover. If you already run the Panel, run the install command again
-  and pick **update** (or pass `--update`) to get the fix.
+  to be **8.3.37 or newer**, which fixes the PHP2Shell remote code execution
+  bugs (CVE-2026-109618 and CVE-2026-109619) as well as the follow-up session
+  and PHP-FPM vulnerabilities (including CVE-2026-115560). The installer
+  upgrades an older PHP and turns off session upload progress, which the Panel
+  does not use, as extra cover. If you already run the Panel, run the install
+  command again and pick **update** (or pass `--update`) to get the fix.
 - **No Redis.** The Panel does not need it. It runs perfectly well on the file
   cache and database queue, so Redis is simply not installed.
 - **Port 8088, not 8080.** Homebrew's stock `nginx.conf` already serves its
