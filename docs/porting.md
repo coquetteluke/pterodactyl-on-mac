@@ -43,7 +43,7 @@ Linux-only syscalls:
   with `lstat(f.Name() + "/" + entry)`, which is looked up in the process's
   working directory: the entry is dropped when nothing is there, and takes the
   type of whatever is. Newer ones call `fstatat` on the descriptor. `go.mod`
-  requires 1.26.8, so this tree cannot be built with an affected release, and
+  requires 1.26.10, so this tree cannot be built with an affected release, and
   `TestOSDescribesEntriesThroughDescriptor` fails if a later one goes back. A
   port with a lower floor has to read the names with `Readdirnames` and
   `fstatat` each one itself. `DirEntry.Info` on what `ReadDir` returns still
